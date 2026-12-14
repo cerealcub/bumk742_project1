@@ -1,0 +1,110 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* sample stand-in for tropic.sas7bdat (store week quant price deal) */
+4          libname mydir './work';
+NOTE: Libref MYDIR was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_a36fa7d95f984a74be24f0f8f129afa7/work
+5          data mydir.tropic;
+6          input store week quant price deal;
+7          datalines;
+68         ;
+69         run;
+
+NOTE: The data set MYDIR.TROPIC has 60 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+70         /* Sample Program for Project 1: Pricing Models  */
+71         /* The key SAS learning objective is to estimate */
+72         /* linear and linearizable models using PROC REG.  */
+73
+74         /* The LIBNAME statement creates the library name for the file folder where */
+75         /* the SAS data file "tropic.sas7bdat" is located in my file folder on the server. */
+76         /* You need to modify the path according to the file folder under your account. */
+77         /* Note that the LIBNAME statement below is for SAS OnDemand for Academics, */
+78         /* and the commented-out line underneath it is the version for SAS in Windows. */
+79
+80         libname mydir './work';
+NOTE: Libref MYDIR was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_a36fa7d95f984a74be24f0f8f129afa7/work
+81         *libname mydir 'C:\0jie\BUMK706\Assignments\Project1';
+82
+83         data temp;            /* You can give any name for the temporary data file */
+84         set mydir.tropic;     /* load the SAS data file 'tropic.sas7bdat' */
+85
+86         /* Create log-transformation of sales and price */
+87         lq=log(quant);
+88         lp=log(price);
+89
+90         /* Create three dummy variables for the four quarters */
+91         /* treating the fourth quarter as the baseline */
+92         qrt1=0;
+93         qrt2=0;
+94         qrt3=0;
+95         if (week>=1 and week<=13) or (week>=53 and week<=65) then qrt1=1;
+96         if (week>=14 and week<=26) or (week>=66 and week<=78) then qrt2=1;
+97         if (week>=27 and week<=39) or (week>=79 and week<=91) then qrt3=1;
+98
+99         /* Get frequency table of DEAL and STORE */
+100        proc freq;
+
+NOTE: There were 60 observations read from the data set MYDIR.TROPIC.
+NOTE: The data set WORK.TEMP has 60 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+101        table deal store;
+102
+103        /* Get descriptive statistics of sales and price */
+104        proc means;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+105        var quant price;
+106
+107        /* Get average sales volume by store */
+108        proc means;
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+109        var quant;
+110        class store;
+111
+112        /* Get correlation matrix of sales, price, week, and deal */
+113        proc corr;
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+114        var quant price week deal;
+115
+116        /* Estimate alternative models in the following proc reg statement */
+117        proc reg;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+118        model quant = price deal;    /* linear model */
+119        model lq = lp deal;            /* log-log model */
+120        model lq = lp deal qrt1 qrt2 qrt3;  /* log-log models */
+121        model lq = price deal;             /* semi-log models */
+122        model lq = price deal qrt1 qrt2 qrt3;   /* semi-log models */
+123        run;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
